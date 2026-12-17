@@ -268,6 +268,7 @@
    }
    hit(x,y) {
      if(!this.proj || !this.opts.pick)return;
+     const marked=(this.scene.pinPixels||[]).find(([u,v,r])=>Math.hypot(x-u,y-v)<=r+3);if(marked){this.opts.pick(marked[3]);return;}
      const p=this.proj;let target=null, best=-Infinity;
      for (const m of this.scene.mesh.targets) {
        for (const pos of m.pts) {

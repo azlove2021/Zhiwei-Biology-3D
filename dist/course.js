@@ -139,11 +139,11 @@ function exploration(i,light,hours,lesson=photosynthesis) {
 // id 决定永久链接和本地进度；template 决定模型与互动。可以在加载课堂外壳前登记新教案。
 const lessons=[];
 function register(course){
-  const count={meiosis:10,light:7}[course?.template];
+  const count={meiosis:10,light:7,atlas:4}[course?.template];
   if(!Number.isInteger(count)||!Array.isArray(course.steps)||course.steps.length!==count)throw Error('未支持的教学模型或步骤数量不符。');
   if(typeof course.id!=='string'||!/^[a-z][a-z0-9-]{0,48}$/.test(course.id)||course.id==='course-list'||lessons.some(c=>c.id===course.id))throw Error('课件 id 不合法或已被使用。');
   for(const k of ['title','book','module','chapter','question','time','type','overview'])if(!course[k])throw Error('课件缺少 '+k);
-  if(!Array.isArray(course.quiz)||course.quiz.length!==4)throw Error('请提供 4 道随堂练习。');
+  if(!Array.isArray(course.quiz)||course.quiz.length!==(course.template==='atlas'?3:4))throw Error('随堂练习数量不符。');
   course.steps.forEach((s,i)=>{
     for(const k of ['short','name','observe','question','why','cue'])if(!s[k])throw Error('第 '+(i+1)+' 步缺少 '+k);
     if(!Array.isArray(s.picks)||s.picks.length<2||!Number.isInteger(s.ok)||!s.picks[s.ok])throw Error('探究选项与答案不匹配。');

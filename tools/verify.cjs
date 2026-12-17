@@ -19,7 +19,7 @@ function approx(x,y,eps=1e-8){check(Math.abs(x-y)<eps,x+' ≠ '+y);}
 function eq(x,y,what){check(JSON.stringify(x)===JSON.stringify(y),what);}
 const html=read(entry);
 const list=[...html.matchAll(/<script src="([^"]+)" defer><\/script>/g)].map(m=>m[1]);
-eq(list,['model.js','course.js','studio.js','illustrations.js','classroom.js'],'经典脚本顺序');
+eq(list,['model.js', 'course.js', 'studio.js', 'illustrations.js', 'atlas-core.js', 'atlas-life.js', 'atlas-cell.js', 'atlas-system.js', 'atlas-covers.js', 'atlas-data.js', 'classroom.js'],'经典脚本顺序');
 for(const [,asset] of html.matchAll(/\b(?:src|href)="([^"]+)"/g)){
   const ref=new URL(asset,entry);
   check(ref.protocol==='file:'&&ref.href.startsWith(new URL('.',entry).href),'不应访问外部资源：'+asset);
@@ -143,6 +143,68 @@ for(let x=0;x<=1600;x+=5){
 }
 check(photo(60).net>0&&carbonDay(60,12).sum<0,'全天反例缺失');
 eq(ctx.BioModels.valueText(carbonDay(60,12).sum,true),'−46.5','示例日收支');
+eq(lessons.length,20,'20课齐全');
+for(const c of lessons.filter(q=>q.template==='atlas')){
+ const rec=ctx.Atlas3D.courses.get(c.id);check(rec.condition.length===2&&c.quiz.length===3&&c.steps.length===4,'结构/条件/题目');
+ for(let k=0;k<4;k++)for(let b of [false,true]){
+  const scene=ctx.Atlas3D.scene(c.id,k,b);mesh(scene);raster(scene);
+  check(scene.pins.length>=2&&scene.notes.length===2,'模型缺少证据'+c.id);
+  check(scene.mesh.v.length/9<65535,'超出索引范围');
+ }
+}
+// 执行真实课堂内的提问渲染、遮罩切换、选择和语音提示。
+// Canvas 绘制以上已单独验证；这里隔离复杂浏览器布局，不伪称端到端浏览器测试。
+const predictionChecks=get('classroom.js').replace(/\nroute\(\);\n\}\)\(\);\s*$/, `
+  const dig=()=>$('.inquiry').innerHTML;
+  const checksOut=[];
+  const checkOut=(yes,msg)=>checksOut.push([yes,msg]);
+  controls=()=>{};metrics=()=>{};pause=()=>{};
+  main={set(){}};
+  for(const course of lessons.filter(c=>c.template==='atlas')){
+    for(let i=0;i<course.steps.length;i++)for(const b of [false,true]){
+      current={...fresh(course),index:i,comparison:b};
+      inquiry(); const shown=currentTask().observe;
+      checkOut(dig().includes(shown),'观察原文未渲染：'+course.id);
+      $('#inspector').hidden=false;
+      changeMask();
+      checkOut(current.hide&&$('#inspector').hidden&&dig().includes('先看当前对照条件')&&!dig().includes(shown)&&!dig().includes('class="reason"'),'预测遮罩泄露或未清理旧结构：'+course.id);
+      const hidden=currentTask();
+      checkOut(dig().includes(hidden.question)&&live.textContent.includes(hidden.question),'当前状态与播报题目矛盾：'+course.id);
+      if((i+Number(b))%2)choosePrediction(hidden.ok);else choosePrediction(null);
+      checkOut(!current.hide&&current.reveal&&dig().includes(shown)&&dig().includes(hidden.why),'作答/揭示后没有恢复本步条件的说明：'+course.id);
+      changeMask();changeMask();
+      checkOut(!current.hide&&!current.reveal&&dig().includes(shown),'双次手动切换不能恢复：'+course.id);
+    }
+  }
+  current={...fresh(lessons.find(c=>c.id==='phototropism')),index:2,comparison:true,hide:true};
+  fireClick({condition:'0'});
+  checkOut(current.comparison===false&&current.hide&&!dig().includes('背光侧伸长较快')&&live.textContent.includes('两侧均匀受光'),'均匀光切换没有刷新题意');
+  changeMask();
+  checkOut(dig().includes('没有固定的向光侧和背光侧')&&!dig().includes('背光侧伸长较快'),'均匀光显示了单侧光观察结论');
+  current={...fresh(lessons.find(c=>c.id==='transport')),index:2,comparison:true,hide:true};
+  fireClick({condition:'0'});
+  checkOut(currentTask().ok===1&&live.textContent.includes('按当前外液条件'),'等渗比较的答案错误');
+  fireClick({condition:'1'});
+  checkOut(currentTask().ok===0&&current.hide&&dig().includes('先看当前对照'),'较浓比较没有保持教师遮罩');
+  for(const course of lessons.filter(c=>c.template!=='atlas')){
+    current={...fresh(course),light:course.steps[0].light??400};inquiry();
+    const original=currentTask().observe;changeMask();changeMask();choosePrediction(currentTask().ok);
+    checkOut(dig().includes(original)&&!dig().includes('先看当前对照条件')&&current.reveal&&!current.hide,'旧课遮罩或题目回归：'+course.id);
+  }
+  globalThis.predictionChecks=checksOut;
+})();`);
+const uiNodes=new Map(),handlers=new Map();
+ctx.document={querySelector:s=>{
+  if(!uiNodes.has(s))uiNodes.set(s,{innerHTML:'',textContent:'',scrollTop:0,focus(){},scrollIntoView(){}});
+  return uiNodes.get(s);
+},addEventListener:(kind,fn)=>handlers.set(kind,fn)};
+ctx.window={innerWidth:1280,addEventListener(){}};
+ctx.fireClick=d=>handlers.get('click')({target:{closest:()=>({dataset:d,disabled:false})}});
+ctx.clearTimeout=()=>{};
+new vm.Script(predictionChecks,{filename:'classroom-prediction-flow'}).runInContext(ctx,{timeout:4000});
+check(Array.isArray(ctx.predictionChecks)&&ctx.predictionChecks.length===726,'缺少各课堂比较状态的 UI 测试');
+for(const [pass,reason] of ctx.predictionChecks)check(pass,reason);
+stats.predictionFlows=ctx.predictionChecks.length;
 assert.throws(()=>register(cell));
 for(const id of [null,undefined,true,false,{},['lesson']])assert.throws(()=>register({...cell,id}));
 assert.throws(()=>register({...cell,id:'broken',steps:[]}));

@@ -12,12 +12,12 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / 'dist'
-VERSION = '1.0.0'
+VERSION = '2.0.0'
 STEM = 'Zhiwei-Biology-3D-v' + VERSION
-SCRIPTS = ('model.js', 'course.js', 'studio.js', 'illustrations.js', 'classroom.js')
+SCRIPTS = ('model.js', 'course.js', 'studio.js', 'illustrations.js', 'atlas-core.js', 'atlas-life.js', 'atlas-cell.js', 'atlas-system.js', 'atlas-covers.js', 'atlas-data.js', 'classroom.js')
 WEB = ('index.html', 'biology.css', 'mark.svg') + SCRIPTS
 SOURCE = ('README.md', 'docs/备课与板书.md', 'docs/开发与扩课.md',
-          'tools/verify.cjs', 'tools/package.py', 'tools/离线使用说明.txt')
+          'tools/verify.cjs', 'tools/package.py', 'tools/离线使用说明.txt', 'tools/atlas-data.py', 'tools/atlas-covers.cjs', 'docs/全套课堂导览.md', 'docs/教材映射与教学审查.md', 'curriculum/lessons-01-a.json', 'curriculum/lessons-02-b.json', 'curriculum/lessons-03-c.json')
 
 def checksum(b):
     return hashlib.sha256(b).hexdigest()
@@ -90,7 +90,7 @@ def main():
     web = {n: content(DIST / n) for n in WEB}
     bundle = out / (STEM + '-Offline.zip')
     packed(bundle, {**web, '使用说明.txt': content(ROOT / 'tools/离线使用说明.txt'),
-                    '备课与板书.md': content(ROOT / 'docs/备课与板书.md')})
+                    '备课与板书.md': content(ROOT / 'docs/备课与板书.md'), '全套课堂导览.md': content(ROOT / 'docs/全套课堂导览.md')})
     source = out / (STEM + '-Source.zip')
     packed(source, {**{'dist/' + n: b for n, b in web.items()},
                     **{n: content(ROOT / n) for n in SOURCE}})

@@ -39,6 +39,41 @@ const textButton=(action,ico,label,cls='',attrs='')=>`<button class="control ${c
 const tiny=(act,ico,label)=>`<button type="button" class="iconbutton" data-do="${act}" aria-label="${label}" title="${label}">${icon(ico)}</button>`;
 const badge=(active)=>active?'true':'false';
 const key='zhiwei.lesson.last.v1';
+const isAtlas=()=>current?.lesson.template==='atlas', isLight=()=>current?.lesson.template==='light';
+const atlas=()=>Atlas3D.scene(current.lesson.id,current.index,current.comparison,{hide:current.hide});
+const defaultCompare=(id,k)=>({ 'light-carbon':[3], transport:[2], respiration:[2], 'gene-expression':[], secretion:[3], 'protein-fold':[3], 'nerve-signal':[1,2,3], 'reflex-arc':[3], 'internal-environment':[3],phototropism:[0,1,2,3],immunity:[3],'community-layers':[3],succession:[3],'carbon-energy':[3]}[id]||[]).includes(k);
+const subjects={'light-carbon':'光反应与碳同化','gene-expression':'转录与翻译','fermentation':'啤酒发酵','transport':'渗透作用','mitosis':'有丝分裂','respiration':'有氧呼吸','dna-copy':'DNA 半保留复制','cell-atlas':'动植物细胞结构','secretion':'分泌蛋白的运输','protein-fold':'蛋白质的结构与功能','nerve-signal':'兴奋传导与传递','reflex-arc':'反射弧','internal-environment':'内环境','phototropism':'植物向光性','immunity':'特异性免疫','community-layers':'群落空间结构','succession':'群落演替','carbon-energy':'碳循环与能量流动'};
+const condition=(c)=>Atlas3D.courses.get(c.id).condition;
+function atlasStage(c){
+ const a=condition(c);
+ return `<div class="atlas-top"><div><span class="atlas-kicker">对照条件</span><div class="atlas-pair" role="group" aria-label="改变比较条件">${a.map((v,i)=>`<button data-condition="${i}" aria-pressed="false">${v}</button>`).join('')}</div></div><button class="control" data-do="diagram" aria-pressed="false">结构图解</button></div>
+ <div class="cell-body atlas-body"><div class="cell-tag"></div><div class="volume-wrap">${graphic(c.title)}<div id="atlas-diagram" hidden aria-label="无须操作三维的结构图解"></div></div>
+ <div class="atlas-key" aria-label="查看编号结构"></div></div><div class="data-row atlas-data">
+ <div class="data-header"><span>模型证据 · 非实测值</span><div>${textButton('mask','noeye','隐藏读数','mask')}</div></div><div id="metrics" class="atlas-readings"></div></div>`;
+}
+function atlasControls(){
+ const s=current,obj=s._frame=atlas(),z=s.lesson.steps[s.index],a=condition(s.lesson);
+ $('[data-do="diagram"]').setAttribute('aria-pressed',badge(!!s.diagram));
+ $('[data-do="diagram"]').textContent=s.diagram?'返回三维':'结构图解';
+ $$('.atlas-pair button').forEach((n,i)=>n.setAttribute('aria-pressed',badge(i===Number(s.comparison))));
+ $('.atlas-body').classList.toggle('diagram-open',!!s.diagram);$('#atlas-diagram').hidden=!s.diagram;
+ $('#volume').setAttribute('aria-label',s.lesson.title+'，当前：'+a[Number(s.comparison)]+'。鼠标拖动或单指旋转；下方按编号可查看结构。');
+ $('.cell-tag').textContent=z.short+' · '+a[Number(s.comparison)];$('.atlas-key').innerHTML=obj.pins.map(v=>`<button data-pin="${v.n-1}" aria-label="结构 ${v.n}：${v.title}"><i>${v.n}</i>${v.title}</button>`).join('');
+ $('#atlas-diagram').innerHTML='<div><strong>本步结构与关系</strong>'+obj.pins.map(v=>`<div class="atlas-diagram-row"><b>${v.n}</b><div><strong>${v.title}</strong><p>${s.hide?'说明已遮住，可先口头预测。':v.detail}</p></div></div>`).join('')+'</div>';
+}
+function atlasTask(){
+ const s=current,z={...s.lesson.steps[s.index]};
+ if(s.lesson.id==='transport'&&s.index===2){z.observe='在两侧初始压力相同的前提下，比较双向箭头。两侧等渗时两向相抵；换成外液较浓时，水最初净移向外液。';z.question='按当前外液条件，水最初的净移动方向是？';z.picks=['向外','净流为零（仍双向运动）','向内'];z.ok=s.comparison?0:1;z.why=s.comparison?'外液不可透溶质的有效浓度较高。在等压的初始条件下水净流出。':'两侧等渗且初始压力相同，双向水流相抵；分子仍在运动。';}
+ if(s.lesson.id==='light-carbon'&&s.index===3&&!s.comparison){z.observe='切换到持续光照，沿类囊体膜指向基质的输送路线观察两段反应。';z.question='在其他条件稳定、持续光照时，两段反应怎样衔接？';z.picks=['光反应供 ATP 和 NADPH','必须等夜晚再固定碳','类囊体直接生产一瓶糖'];z.ok=0;z.why='光反应可持续供能和提供还原力；碳反应与它在空间上分工，在物质和能量上衔接。';}
+ if(s.lesson.id==='phototropism'&&s.index>=2&&!s.comparison){z.observe='此时用均匀光作对照。旋转后比较左右两侧的长度标记；这里没有固定的向光侧和背光侧。';z.cue='比较同一步骤下两种照光条件，按幼苗自身的两侧定位而非按屏幕左右判断。';z.question='两侧均匀受光且其他生长条件相同，本模型预期两侧的伸长怎样？';z.picks=['背光侧总是较快','没有由光向引起的左右差异','向左弯后才伸长'];z.ok=1;z.why='均匀光下没有本题所指的背光侧。两侧伸长近似对称，幼苗可继续长高，但不因光向而向左弯曲。';}
+ if(s.lesson.id==='transport'&&s.index===3&&s.comparison){z.observe='此时外液较浓。图中的双向水流并未停止，可比较两个方向的净效果。';z.question='观察较浓外液与图中的两支相反箭头，哪种说法正确？';z.picks=['两向流动，初始净流仍向外','只允许向外运动','因为双向，所以净流一定为零'];z.ok=0;z.why='双向运动并不等于通量相等。在本模型等压的初始时刻，较浓外液使向外的水净流占优。';}
+ if(s.hide&&!s.reveal&&s.answer===null)z.observe='先看当前对照条件和模型，预测结果。作答后再查看读数和讲解。';
+ return z;
+}
+function announceAtlas(prefix=''){
+ const q=currentTask();
+ live.textContent=prefix+'第 '+(current.index+1)+' 步，'+q.name+'。'+q.question;
+}
 let views=[],main,current=null,chartWatcher=null,paneWatcher=null,quiz=null,menuBook='全部',keyword='',lastInMemory=null,toastTimer=0,cueTimer=0;
 const stateStore=new Map();
 const fresh=(lesson)=>({lesson,index:0,exchange:false,flip:false,select:null,light:400,hours:12,reveal:false,answer:null,hide:false,weak:false,gross:false,large:false,play:false,playTick:0});
@@ -97,14 +132,14 @@ async function toggleFull(){
   reflectFull();
 }
 function card(c){
-  return `<a href="#${c.id}" class="cover-card theme-${c.template}" data-lesson="${c.id}" aria-label="进入课堂：${c.title}">
+  return `<a href="#${c.id}" class="cover-card theme-${c.template}" data-domain="${c.book}" data-lesson="${c.id}" aria-label="进入课堂：${subjects[c.id]||c.title}">
     <div class="cover-art">
-      <div class="cover-model model" id="cover-${c.id}" aria-hidden="true"></div>
+      ${c.template==='atlas'?`<div class="cover-raster"><img alt="" loading="lazy" width="460" height="218" src="${'data:image/png;base64,'+AtlasCovers[c.id]}"></div>`:`<div class="cover-model model" id="cover-${c.id}" aria-hidden="true"></div>`}
       <span class="type-chip">${icon(c.template==='light'?'sun':'segment')}${c.type}</span>
     </div>
     <div class="cover-info">
       <div class="byline"><span>${c.book}</span>${c.module}<i></i>${c.chapter}</div>
-      <h2>${c.title}</h2>
+      <h2>${subjects[c.id]||c.title}</h2>
       <p>${c.question}</p>
       <div class="cover-tail"><span>${icon('time')}${c.time}</span><span class="action">进入课堂</span></div>
     </div>
@@ -121,22 +156,23 @@ function library(){
     </div></header>
     <main class="home">
       <div class="shelf-head">
-        <h1>互动课件</h1>
+        <div><div class="atlas-kicker">知微 · 生物教学图谱</div><h1>互动课件</h1><p class="shelf-sub">按教材找到这一课，让学生先预测，再用模型解释。</p></div>
         ${recent?`<a class="last" href="#${recent.c.id}/${recent.step+1}">${icon('play')}继续上课<span>${recent.c.title} · ${recent.c.steps[recent.step].short}</span></a>`:''}
       </div>
       <div class="finder">
         <div class="books" role="group" aria-label="按教材筛选">
-          ${['全部',...new Set(lessons.map(c=>c.book))].map(v=>`<button type="button" data-book="${v}" aria-pressed="${badge(menuBook===v)}">${v}</button>`).join('')}
+          ${['全部','必修 1','必修 2','选择性必修 1','选择性必修 2','选择性必修 3'].map(v=>`<button type="button" data-book="${v}" aria-pressed="${badge(menuBook===v)}">${v}</button>`).join('')}
         </div>
         <label class="search">${icon('search')}<input id="search" type="search" maxlength="64" autocomplete="off" placeholder="搜索课题或知识点" aria-label="搜索课题或知识点"></label>
       </div>
-      <div class="shelf">${lessons.map(card).join('')}</div>
+      <p class="atlas-count" role="status"></p><div class="shelf">${lessons.map(card).join('')}</div>
       <div class="empty" hidden><p>没有匹配的课件</p>${textButton('clear','rotate','清除筛选')}</div>
     </main>`;
   reflectFull();
   $('#search').value=keyword;
   $('#search').addEventListener('input',e=>{keyword=e.target.value;find();});
   for(const c of lessons){
+    if(c.template==='atlas')continue;
     const light=c.template==='light';
     let view=new Viewer($('#cover-'+c.id),light?leafScene({light:1020,hero:true}):cellScene({stage:3,hero:true,exchange:true}),{
       static:true,soft:true,view:light?{yaw:-.24,pitch:.21,roll:.36,zoom:1.08,oy:.032,ox:.013}:{yaw:-.17,pitch:.13,roll:-.21,zoom:.941,oy:.01}
@@ -150,12 +186,12 @@ function find(){
   let total=0;
   $$('[data-book]').forEach(b=>b.setAttribute('aria-pressed',badge(b.dataset.book===menuBook)));
   for(const c of lessons){
-    const text=[c.title,c.book,c.module,c.chapter,c.question,c.keywords,c.type,c.steps.map(s=>s.name).join(' ')].join(' ').toLowerCase().replace(/\s+/g,'');
+    const text=[c.title,subjects[c.id]||'',c.id==='light-carbon'?'暗反应 卡尔文循环 三碳糖':c.id==='fermentation'?'啤酒酿造酵母发酵工厂':'',c.book,c.module,c.chapter,c.question,c.keywords,c.type,c.steps.map(s=>s.name).join(' ')].join(' ').toLowerCase().replace(/\s+/g,'');
     const card=$('[data-lesson="'+c.id+'"]');
     card.hidden= !(menuBook==='全部'||menuBook===c.book) || !text.includes(q);
     if(!card.hidden)total++;
   }
-  $('.empty').hidden=total>0;live.textContent=`匹配 ${total} 节课。`;
+  $('.atlas-count').textContent=(menuBook==='全部'?'全部教材':menuBook)+' · '+total+' / '+lessons.length+' 个课件';$('.empty').hidden=total>0;live.textContent=`匹配 ${total} 节课。`;
 }
 function isM(){return current?.lesson.template==='meiosis';}
 function modelControls(){
@@ -246,7 +282,7 @@ function classroom(c,step){
   app.innerHTML=`<header class="mast lesson-head">
     <div class="mast-inner">
       <a class="back" href="#course-list">${icon('grid')}<span>选课</span></a>
-      <div class="class-title"><h1>${c.title}</h1><span>${c.book} · ${c.chapter}</span></div>
+      <div class="class-title"><h1>${subjects[c.id]||c.title}</h1><span>${c.book} · ${c.chapter}</span></div>
       <div class="menu">
         ${textButton('teacher','book','教学提示','teacher-btn','aria-label="教学提示和模型依据"')}
         ${textButton('reset','rotate','重置','reset-btn','aria-label="重置本课"')}
@@ -257,16 +293,16 @@ function classroom(c,step){
     </div>
   </header>
   <main class="lesson-main">
-    <section class="workspace ${isCell?'cell':'light'}" aria-label="${c.title}三维演示">
-      ${isCell?cellStage():lightStage()}
+    <section class="workspace ${isCell?'cell':isAtlas()?'atlas':'light'}" aria-label="${c.title}三维演示">
+      ${isCell?cellStage():isAtlas()?atlasStage(c):lightStage()}
     </section>
     <aside class="inquiry" aria-label="观察任务与讲解"></aside>
   </main>
   ${nav(c)}`;
-  if(!isCell){
+  if(isLight()){
     inputBinding();
     if('ResizeObserver' in window){
-      chartWatcher=new ResizeObserver(()=>{if(current&&!isM())renderGraph();});
+      chartWatcher=new ResizeObserver(()=>{if(isLight())renderGraph();});
       chartWatcher.observe($('#curve-frame'));
     }
   }
@@ -289,7 +325,7 @@ function route(){
 
 function currentTask(){
   const st=current;
-  return isM()?st.lesson.steps[st.index]:exploration(st.index,st.light,st.hours,st.lesson);
+  return isM()?st.lesson.steps[st.index]:isAtlas()?atlasTask():exploration(st.index,st.light,st.hours,st.lesson);
 }
 function jumpInBar(step,bar) {
   if(!step||!bar||bar.scrollWidth<=bar.clientWidth+1)return;
@@ -345,7 +381,8 @@ function setStep(i,opt={}){
   if(!opt.autoplay)pause();
   const prior=s.index;
   s.index=i;s.reveal=false;s.answer=null;
-  if(!isM()){
+  if(isAtlas()){s.comparison=defaultCompare(s.lesson.id,i);}
+  if(isLight()){
     s.light=steps[i].light;s.hours=12;
     s.weak=i===1||i===2||i===3;
     s.gross=i===4;
@@ -360,7 +397,7 @@ function setStep(i,opt={}){
   if(!main){
     const scene=sceneFor();
     main=new Viewer($('#volume'),scene,{
-      view:isM()?{yaw:-.09,pitch:.08}:{yaw:-.12,pitch:.21,roll:.41},
+      view:isM()?{yaw:-.09,pitch:.08}:isAtlas()?{yaw:-.12,pitch:.13}:{yaw:-.12,pitch:.21,roll:.41},
       maxYaw:isM()?1.15:Math.PI,
       interact:pause,pick:inspect
     });
@@ -369,17 +406,19 @@ function setStep(i,opt={}){
     const choices={stage:i,exchange:s.exchange,flip:s.flip,selected:s.select};
     main.animate(t=>cellScene({...choices,t,from:prior,quick:t<1}),790);
   }else main.set(sceneFor());
-  if(!opt.init&&!isM())main.pulse();
+  if(!opt.init&&isLight())main.pulse();
   if(!opt.init&&window.innerWidth<960&&window.scrollY>0)window.scrollTo(0,0);
   reflectPane();
   remember();
-  live.textContent=`第 ${i+1} 步，${steps[i].name}。${steps[i].question}`;
+  if(isAtlas())announceAtlas();
+  else live.textContent=`第 ${i+1} 步，${steps[i].name}。${steps[i].question}`;
 }
 function sceneFor(){
   const s=current;
-  return isM()?cellScene({stage:s.index,exchange:s.exchange,flip:s.flip,selected:s.select}):leafScene({light:s.light,hide:s.hide});
+  return isAtlas()?(s._frame||atlas()):isM()?cellScene({stage:s.index,exchange:s.exchange,flip:s.flip,selected:s.select}):leafScene({light:s.light,hide:s.hide});
 }
 function controls(){
+  if(isAtlas()){atlasControls();return;}
   const s=current;
   const press=(key,active)=>$('[data-do="'+key+'"]').setAttribute('aria-pressed',badge(active));
   if(isM()){
@@ -427,6 +466,9 @@ function metrics(){
   const b=$('[data-do="mask"]');b.innerHTML=icon(s.hide?'eye':'noeye')+'<span>'+(s.hide?'显示读数':'隐藏读数')+'</span>';
   b.setAttribute('aria-pressed',badge(s.hide));
   const holder=$('#metrics'); holder.classList.toggle('hidden-values',s.hide);
+  if(isAtlas()){
+    holder.innerHTML=s._frame.notes.map(v=>`<div><span>${v.label}</span><b>${s.hide?'待预测':v.value}</b></div>`).join('');return;
+  }
   if(isM()){
     const m=meiosis(s.index,s.exchange,s.flip);
     holder.innerHTML=[metric('染色体',m.chr,'条','chr'),metric('核 DNA',m.dna,'个','dna'),metric('染色单体',m.sis,'条'),metric('细胞总数',m.cells,'个')].join('');
@@ -443,7 +485,7 @@ function metrics(){
 function inquiry(keep=false){
   const s=current,cell=isM(),z=currentTask(),id=s.index;
   const panel=$('.inquiry'),scroll=panel.scrollTop;
-  const free=!cell&&(s.light!==s.lesson.steps[id].light||id===6&&s.hours!==12);
+  const free=isLight()&&(s.light!==s.lesson.steps[id].light||id===6&&s.hours!==12);
   const selected=s.answer!==null;
   const answered=s.reveal;
   const solutions=z.picks.map((v,j)=>{
@@ -452,7 +494,7 @@ function inquiry(keep=false){
     return `<button data-guess="${j}" class="guess${css}" aria-label="${label}${v}" aria-pressed="${badge(s.answer===j)}"><i aria-hidden="true">${css?icon(z.ok===j?'yes':'close'):String.fromCharCode(65+j)}</i>${v}</button>`;
   }).join('');
   panel.innerHTML=`<div class="question-label">
-    <span>${cell?'观察':'实验'} ${id+1} / ${s.lesson.steps.length}</span>
+    <span> ${isAtlas()?'探究':cell?'观察':'实验'} ${id+1} / ${s.lesson.steps.length}</span>
     ${free?'<button data-do="baseline" class="restore">恢复本步</button>':''}
   </div>
   <h2>${z.name}</h2>
@@ -474,6 +516,7 @@ function inquiry(keep=false){
 function inspect(hit){
   const el=$('#inspector');el.hidden=!hit;
   if(!hit)return;
+  if(isAtlas()){const content=$('div',el);content.replaceChildren();const h=document.createElement('b'),t=document.createElement('span');h.textContent=hit.n+' · '+hit.title;t.textContent=current.hide?'说明已遮住。可先报告结构位置，再显示读数。':hit.detail;content.append(h,t);live.textContent=h.textContent+'。'+t.textContent;return;}
   const p=hit.piece,s=current;
   const heading=p?`${p.pair?'短':'长'}染色体 · ${p.parent?'父':'母'}方来源`:hit.id==='vein'?'叶脉':'叶片';
   let body='';
@@ -609,8 +652,8 @@ function pop(kind,title,html,style=''){
 function help(){
   pop('guide','使用指南',`<div class="guide">
     <h3>投影上课</h3><p>点课件卡片进入第一步。选择「专注」可以收起问题栏、放大演示区；「全屏」将使用浏览器允许的显示方式。按 Esc 可退出当前对话框或全屏。窄屏可用底部的「问题」和「模型」快速往返。</p>
-    <h3>先预测，再验证</h3><p>可先隐藏读数，保留模型供观察。点选预测答案，或按「揭示讲解」，会显示证据和解释。随堂测验每课 4 道题，答完可以按错题回看。减数分裂的「数量对照」可切换为变化图；光合课可用 −5、＋5 精细调光。</p>
-    <h3>操作模型</h3><p>鼠标拖动、单指滑动可旋转；滚轮或双指捏合可缩放，也可用图中的加减按钮。按住 Shift 拖动可平移。点选染色体或叶片，查看结构说明。</p>
+    <h3>先预测，再验证</h3><p>可先隐藏读数，保留模型供观察。点选预测答案，或按「揭示讲解」，会显示证据和解释。随堂测验每课 3 至 4 道题，答完可以按错题回看。减数分裂的「数量对照」可切换为变化图；光合课可用 −5、＋5 精细调光。</p>
+    <h3>操作模型</h3><p>鼠标拖动、单指滑动可旋转；滚轮或双指捏合可缩放，也可用图中的加减按钮。按住 Shift 拖动可平移。点选染色体、叶片或新课中的圈号，查看结构说明。新课可切换对照条件，并在「结构图解」中查看无须旋转的文字对照。</p>
     <h3>键盘操作</h3>${shortcuts()}
     <h3>学习记录</h3><p>只在本机浏览器尽量记住上次课题和步骤。答案只在本轮页面中使用，不会提交。离线单文件版可直接用浏览器打开。若使用完整文件包，请先全部解压，再双击 index.html。</p>
     <p>电脑推荐使用较新的 Chrome 或 Edge。没有 WebGL 时会切换到 Canvas 绘制同一三维模型；系统开启减少动态效果后，切换步骤会直接显示目标状态。</p>
@@ -623,6 +666,10 @@ function shortcuts(){return `<dl class="keys"><dt>← / →</dt><dd>上一步 / 
   <dt>W A S D</dt><dd>模型获得焦点后旋转，＋ / − 缩放</dd></dl><p class="muted">滑块和曲线获得焦点后，用方向键微调。按钮获得焦点后，空格用于按下按钮。</p>`;}
 function teaching(){
   const c=current.lesson,z=currentTask(),i=current.index;
+  if(isAtlas()){
+    const r=c.refs.map(([label,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`).join('；');
+    pop('teacher','教学提示',`<article class="guide"><div class="teacher-note"><span>第 ${i+1} 步 · ${z.name}</span><p>${z.cue}</p></div><h3>这节课要解决什么</h3><p>${c.overview}</p><h3>板书线索</h3><ol>${c.steps.map(s=>`<li>${s.name}：${s.question}</li>`).join('')}</ol><h3>模型边界</h3><p>${c.boundary} 形状与颜色是识别标记，默认不按比例，箭头与球数不作定量依据，除非本课特别标注。</p><h3>教材定位</h3><p>${c.book}《${c.module}》${c.chapter}。 ${r}（打开参考资料需要联网）</p><h3>键盘操作</h3>${shortcuts()}</article>`);return;
+  }
   const cells=`<h3>模型边界</h3>
     <p>以 2n＝4 的动物精子形成过程为例，图中只展示减数分裂及前期准备。末期Ⅰ、末期Ⅱ均取胞质分裂完成后的时点。精细胞还需变形才能成为精子。</p>
     <p>按每个尚未分开的细胞计数，只统计核 DNA；“细胞总数”是整幅图内的细胞数。未复制或姐妹分开后，染色单体按高中口径记作 0。金色标记表示着丝粒，虚线表示赤道板位置，纺锤丝为简图。</p>
@@ -732,7 +779,7 @@ function testQuestion(){
   }).join('');
   pop('test','随堂测验',`<div class="test-meta"><span>${course.title}</span><span>第 ${n+1} / ${course.quiz.length} 题</span></div>
     <h3 class="test-q">${q.q}</h3>
-    ${isM()?'':'<p class="muted">速率单位：μmol CO₂·m⁻²·s⁻¹。忽略光呼吸，光下与暗中呼吸速率相同。</p>'}
+    ${!isLight()?'':'<p class="muted">速率单位：μmol CO₂·m⁻²·s⁻¹。忽略光呼吸，光下与暗中呼吸速率相同。</p>'}
     <div class="options">${items}</div>
     ${answered?`<div class="feedback" role="status"><strong>${picked===q.ok?'回答正确':'再想一想'} · 正确选项 ${String.fromCharCode(65+q.ok)}</strong><p>${q.why}</p></div>`:''}
     <div class="dialog-actions">${textButton('next-question','',n===course.quiz.length-1?'查看结果':'下一题','primary',answered?'':'disabled')}</div>`,'test-dialog');
@@ -757,7 +804,7 @@ function projectMode(){
   const b=$('[data-do="project"]');b.setAttribute('aria-pressed',badge(s.large));
   b.setAttribute('aria-label',s.large?'显示问题栏':'专注演示');
   b.innerHTML=icon(s.large?'cue':'desk')+'<span>'+(s.large?'显示问题':'专注')+'</span>';
-  if(!isM())requestAnimationFrame(()=>renderGraph());
+  if(isLight())requestAnimationFrame(()=>renderGraph());
   window.scrollTo(0,0);reflectPane();
 }
 /* 窄屏把任务放到模型下方，底栏保留往返入口。 */
@@ -788,7 +835,12 @@ function alternatePane(){
 }
 function changeMask(){
   current.hide=!current.hide;
-  if(current.hide){current.reveal=false;current.answer=null;inquiry();}
+  if(current.hide){current.reveal=false;current.answer=null;}
+  if(isAtlas()){
+    inspect(null);
+    inquiry(true);
+    if(!current.reveal)announceAtlas(current.hide?'读数与提示已隐藏。':'已显示读数与提示。');
+  }else if(current.hide)inquiry();
   controls();metrics();if(!isM())main.set(sceneFor());
 }
 function choosePrediction(index){
@@ -828,6 +880,7 @@ function action(key){
     case 'smaller':main.zoom(1/1.16);break;
     case 'center':main.reset();inspect(null);break;
     case 'inspect-off':inspect(null);break;
+    case 'diagram':if(isAtlas()){s.diagram=!s.diagram;atlasControls();inspect(null);main.set(sceneFor());}break;
     case 'mask':changeMask();break;
     case 'show':choosePrediction(null);break;
     case 'exchange':case 'flip':toggleChoice(key);break;
@@ -865,6 +918,8 @@ document.addEventListener('click',e=>{
   if(!current)return;
   pause();
   if('step' in d){setStep(Number(d.step));return;}
+  if(isAtlas()&&'condition' in d){current.comparison=!!Number(d.condition);current.reveal=false;current.answer=null;inspect(null);controls();metrics();inquiry();main.set(sceneFor());announceAtlas('已切换：'+condition(current.lesson)[Number(current.comparison)]+'。');return;}
+  if(isAtlas()&&'pin' in d){if(current.diagram){$('#atlas-diagram').querySelectorAll('.atlas-diagram-row')[Number(d.pin)]?.scrollIntoView({block:'nearest'});}else inspect(current._frame.pins[Number(d.pin)]);return;}
   if('jump' in d){sheet.close();setStep(Number(d.jump));return;}
   if('use' in d){sheet.close();changeLight(Number(d.use),'preset');return;}
   if('guess' in d){clearNotice();choosePrediction(Number(d.guess));return;}
@@ -891,6 +946,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 document.addEventListener('fullscreenchange',reflectFull);document.addEventListener('webkitfullscreenchange',reflectFull);
 window.addEventListener('hashchange',route);
 window.addEventListener('scroll',reflectPane,{passive:true});
-window.addEventListener('resize',()=>{reflectPane();if(current&&!isM()){renderGraph();refreshGraphDialog();}});
+window.addEventListener('resize',()=>{reflectPane();if(isLight()){renderGraph();refreshGraphDialog();}});
 route();
 })();
